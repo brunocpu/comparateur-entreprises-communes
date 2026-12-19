@@ -1,0 +1,20 @@
+{
+  "name": "Comparateur de communes — démographie d'entreprises",
+  "short_name": "Comparateur communes",
+  "description": "Comparer une commune française à dix communes de taille et de profil sectoriel similaires sur les indicateurs Insee de démographie d'entreprises.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f7f7f5",
+  "theme_color": "#1c3d5a",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

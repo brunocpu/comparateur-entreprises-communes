@@ -1,0 +1,61 @@
+# Déploiement automatique sur GitHub Pages à chaque push sur `main`, et après
+# chaque exécution réussie de build-data.yml.
+#
+# Pré-requis côté GitHub :
+#   Settings → Pages → Build and deployment → Source : « GitHub Actions »
+#
+# Le site est statique : la racine du dépôt est déployée telle quelle. Seul le nom
+# du cache du service worker est recalculé au préalable.
+
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  # Le commit de données poussé par build-data.yml l'est avec le GITHUB_TOKEN,
+  # et GitHub ne déclenche aucun autre workflow sur un tel push : le
+  # déploiement est donc chaîné sur la fin de ce workflow.
+  workflow_run:
+    workflows: ["Refresh bundled data"]
+    types: [completed]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 20
+
+      - name: Compute SW cache version (hash du SHELL)
+        run: node scripts/compute-sw-version.mjs
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
