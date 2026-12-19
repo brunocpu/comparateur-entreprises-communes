@@ -16,7 +16,7 @@
     "check:millesimes": "node scripts/check-millesimes.mjs"
   },
   "devDependencies": {
-    "@fontsource/fraunces": "^5.3.0",
+    "@fontsource/fraunces": "^5.3.2",
     "@fontsource/geist-mono": "^5.3.0",
     "@fontsource/geist-sans": "^5.3.0",
     "@resvg/resvg-js": "^2.6.2",
