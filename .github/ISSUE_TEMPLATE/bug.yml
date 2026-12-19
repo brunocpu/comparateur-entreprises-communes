@@ -1,0 +1,61 @@
+name: Signaler une anomalie
+description: Comportement inattendu ou erreur dans l'application
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci pour ce signalement. Une description précise facilite son traitement.
+
+  - type: input
+    id: url
+    attributes:
+      label: URL ou commune testée
+      description: L'adresse de la page, ou le nom et le code Insee de la commune analysée.
+      placeholder: ex. https://brunocpu.github.io/comparateur-entreprises-communes/ après recherche « Arles » avec la zone « Même département »
+    validations:
+      required: true
+
+  - type: input
+    id: env
+    attributes:
+      label: Navigateur / système
+      description: Indiquer la version exacte si possible.
+      placeholder: ex. Firefox 124 / macOS 15.4 — ou Chrome Android 130 / Pixel 8
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Comportement attendu
+      description: Ce qui aurait dû se produire.
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Comportement observé
+      description: Ce qui s'est produit. Une capture d'écran peut être jointe.
+    validations:
+      required: true
+
+  - type: textarea
+    id: console
+    attributes:
+      label: Console navigateur
+      description: |
+        Facultatif : messages d'erreur affichés dans la console (F12 → Console).
+      render: shell
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Vérifications
+      options:
+        - label: Aucune issue existante ne décrit cette anomalie.
+          required: true
+        - label: L'anomalie persiste après un clic sur « Rafraîchir les données ».
+          required: false

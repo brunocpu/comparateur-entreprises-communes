@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1c3d5a">
+  <title>Comparateur de communes — démographie d'entreprises, d'après les données de l'Insee</title>
+  <meta name="description" content="Comparateur de communes françaises sur la démographie d'entreprises, à partir des données ouvertes Insee Side. Situer une commune parmi des communes de taille et de profil sectoriel comparables.">
+
+  <!-- Open Graph : aperçu lors du partage d'un lien -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Comparateur de communes — démographie d'entreprises">
+  <meta property="og:title" content="Comparateur de communes — démographie d'entreprises, d'après les données de l'Insee">
+  <meta property="og:description" content="Comparateur de communes françaises sur la démographie d'entreprises, à partir des données ouvertes Insee Side. Situer une commune parmi des communes de taille et de profil sectoriel comparables.">
+  <meta property="og:url" content="https://brunocpu.github.io/comparateur-entreprises-communes/">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:image" content="https://brunocpu.github.io/comparateur-entreprises-communes/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+
+  <!-- Twitter Card : aperçu sur X -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Comparateur de communes — démographie d'entreprises, d'après les données de l'Insee">
+  <meta name="twitter:description" content="Comparateur de communes françaises sur la démographie d'entreprises (Insee Side). Situer une commune parmi des communes comparables.">
+  <meta name="twitter:image" content="https://brunocpu.github.io/comparateur-entreprises-communes/assets/og-image.png">
+
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+
+<a class="skip-link" href="#app">Aller au contenu</a>
+
+<aside id="sticky-banner" class="sticky-banner" role="complementary" aria-label="Cible analysée" hidden aria-hidden="true" inert>
+  <div class="container">
+    <div class="sticky-banner-inner">
+      <span class="sticky-eyebrow">Cible</span>
+      <strong id="sticky-target-name"></strong>
+      <span class="sticky-scope" id="sticky-scope"></span>
+      <button type="button" class="btn-link" id="sticky-change">Changer ↑</button>
+    </div>
+  </div>
+</aside>
+
+<header class="app-header">
+  <div class="container">
+    <p class="header-eyebrow">Initiative personnelle · D'après les données de l'Insee</p>
+    <h1>Comparateur de communes — <em>démographie des entreprises</em></h1>
+    <p class="subtitle">
+      Outil libre permettant de situer une commune française parmi des communes
+      comparables, sur des indicateurs de démographie d'entreprises établis à partir des
+      données ouvertes de l'Insee.
+    </p>
+    <p class="subtitle">
+      Indicateurs : entreprises actives en 2024 (hors agriculture), nombre pour 1 000 habitants,
+      croissance de 2014 à 2024, créations de l'année 2025, répartition par secteur d'activité.
+    </p>
+    <p class="header-meta" id="header-meta" hidden>
+      <span id="cache-status"></span>
+      <button type="button" id="btn-refresh" class="btn-link">Rafraîchir les données</button>
+    </p>
+  </div>
+</header>
+
+<main class="container" id="app">
+
+  <section id="bootstrap" class="card">
+    <h2>Chargement des données Insee</h2>
+    <p>
+      Entreprises actives, créations d'entreprises et population municipale de près de
+      34 000 communes (sources : Insee, fichier Side et populations de référence du
+      Recensement). Le navigateur télécharge un fichier d'environ 2,5 Mo et le conserve
+      pour permettre une consultation hors ligne. Le bouton « Rafraîchir les données »,
+      en haut de page, récupère la dernière version publiée.
+    </p>
+    <div class="row">
+      <button id="btn-pull" class="btn btn-primary" hidden>Réessayer</button>
+    </div>
+    <div id="progress" class="progress" hidden role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div id="progress-bar" class="progress-bar"></div>
+    </div>
+    <p id="progress-label" class="progress-label" aria-live="polite"></p>
+  </section>
+
+  <section id="errors" class="card error-card" hidden role="alert" aria-live="assertive">
+    <h2 id="error-title" tabindex="-1">Comparaison indisponible</h2>
+    <p id="error-message"></p>
+  </section>
+
+  <div id="tabs" class="search-tabs" role="tablist" hidden>
+    <button type="button" class="search-tab" role="tab" id="tab-single" data-tab="single" aria-selected="true"  aria-controls="panel-single" tabindex="0">Une commune</button>
+    <button type="button" class="search-tab" role="tab" id="tab-multi"  data-tab="multi"  aria-selected="false" aria-controls="panel-multi"  tabindex="-1">Plusieurs communes</button>
+  </div>
+
+  <div role="tabpanel" id="panel-single" aria-labelledby="tab-single" hidden>
+
+  <section id="search" class="card search-card" hidden>
+    <div class="search-row">
+      <div class="field commune-field">
+        <label for="commune-input" class="visually-hidden">Commune (nom ou code Insee)</label>
+        <input id="commune-input" type="text"
+               autocomplete="off" inputmode="search"
+               role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="autocomplete"
+               placeholder="Saisir un nom ou un code Insee">
+        <ul id="autocomplete" class="autocomplete" role="listbox" aria-label="Suggestions de communes"></ul>
+      </div>
+      <button id="btn-analyze" class="btn btn-primary" disabled>Analyser</button>
+    </div>
+
+    <p id="search-hint" class="search-hint muted small" aria-live="polite" hidden></p>
+
+    <fieldset class="scope-fieldset">
+      <legend class="visually-hidden">Zone de comparaison</legend>
+      <div class="scope-segments" role="radiogroup" aria-label="Zone de comparaison">
+        <button type="button" class="scope-segment" role="radio" data-scope="national"    aria-checked="false" tabindex="-1">Toute la France</button>
+        <button type="button" class="scope-segment" role="radio" data-scope="region"      aria-checked="false" tabindex="-1">Même région</button>
+        <button type="button" class="scope-segment" role="radio" data-scope="departement" aria-checked="true"  tabindex="0">Même département</button>
+        <button type="button" class="scope-segment" role="radio" data-scope="distance"    aria-checked="false" tabindex="-1">Autour</button>
+      </div>
+
+      <div id="scope-context" class="scope-context" hidden>
+        <p id="scope-context-cible" class="scope-context-cible"></p>
+        <div id="scope-sub-region" class="scope-sub" hidden>
+          <label for="scope-region" class="visually-hidden">Région à comparer</label>
+          <select id="scope-region"></select>
+        </div>
+        <div id="scope-sub-departement" class="scope-sub" hidden>
+          <label for="scope-departement" class="visually-hidden">Département à comparer</label>
+          <select id="scope-departement"></select>
+        </div>
+        <div id="scope-sub-distance" class="scope-sub" hidden>
+          <label for="radius" class="visually-hidden">Rayon en kilomètres</label>
+          <input id="radius" type="number" min="5" max="500" step="5" value="50" placeholder="Rayon en km">
+          <p id="rayon-count" class="muted small"></p>
+        </div>
+      </div>
+    </fieldset>
+  </section>
+
+  <div id="search-summary" class="search-summary" hidden>
+    <span class="search-summary-eyebrow">Cible</span>
+    <strong id="summary-target-name"></strong>
+    <span class="search-summary-scope" id="summary-scope"></span>
+    <button type="button" class="btn-link search-summary-modify" id="btn-modify">Modifier ↑</button>
+  </div>
+
+  <section id="results" hidden>
+
+    <article id="target-card" class="card">
+      <h2 id="target-name" tabindex="-1">Commune analysée</h2>
+      <p id="target-meta" class="muted"></p>
+
+      <div class="indicators">
+        <div class="indicator">
+          <span class="indicator-label">Entreprises actives 2024</span>
+          <span class="indicator-value" id="ind-stock">—</span>
+          <div class="indicator-bullet" id="ind-stock-bullet"></div>
+          <span class="indicator-delta" id="ind-stock-delta"></span>
+        </div>
+        <div class="indicator">
+          <span class="indicator-label">Entreprises pour 1&nbsp;000 habitants</span>
+          <span class="indicator-value" id="ind-density">—</span>
+          <div class="indicator-bullet" id="ind-density-bullet"></div>
+          <span class="indicator-delta" id="ind-density-delta"></span>
+        </div>
+        <div class="indicator">
+          <span class="indicator-label">Croissance 2014→2024</span>
+          <span class="indicator-value" id="ind-growth">—</span>
+          <div class="indicator-bullet" id="ind-growth-bullet"></div>
+          <span class="indicator-delta" id="ind-growth-delta"></span>
+        </div>
+        <div class="indicator">
+          <span class="indicator-label">Créations d'entreprises 2025</span>
+          <span class="indicator-value" id="ind-crea">—</span>
+          <div class="indicator-bullet" id="ind-crea-bullet"></div>
+          <span class="indicator-delta" id="ind-crea-delta"></span>
+        </div>
+      </div>
+
+      <p class="muted small">Entreprises actives : unités légales ayant eu une activité économique au cours de l'année (secteur marchand, hors agriculture). Le nombre pour 1 000 habitants rapporte les entreprises actives de 2024 à la population au 1<sup>er</sup> janvier 2025.</p>
+    </article>
+
+    <article class="card">
+      <h2>Répartition par grand secteur d'activité</h2>
+      <p class="muted small">Part de chaque secteur dans les entreprises actives de la commune, comparée à la médiane des communes comparables. Nomenclature agrégée A10 de l'Insee, hors agriculture (9 secteurs diffusés à l'échelle communale).</p>
+      <div id="sector-chart" class="sector-chart"></div>
+      <p id="sector-note" class="muted small" hidden></p>
+    </article>
+
+    <article class="card">
+      <h2 id="comparables-h2">Communes comparables</h2>
+      <p id="comparables-warning" class="comparables-warning" hidden aria-live="polite"></p>
+      <p class="muted small">Jusqu'à 10 communes, les plus proches par la population et la répartition sectorielle
+      (critères : population comprise entre 80 % et 125 % de celle de la commune analysée, au moins une entreprise active, zone géographique choisie).</p>
+      <div class="table-wrap">
+        <table id="comparables-table">
+          <thead>
+            <tr>
+              <th scope="col">Commune</th>
+              <th scope="col">Dépt</th>
+              <th scope="col">Population 2025</th>
+              <th scope="col">Entreprises actives 2024</th>
+              <th scope="col">Pour 1&nbsp;000 hab.</th>
+              <th scope="col">Croissance 2014→2024</th>
+              <th scope="col">Créations 2025</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+          <tfoot></tfoot>
+        </table>
+      </div>
+
+      <div class="row">
+        <button type="button" id="btn-show-all" class="btn-link" hidden>Voir les 10 communes comparables ↓</button>
+      </div>
+
+      <div class="row">
+        <button id="btn-export" class="btn btn-secondary">Exporter CSV</button>
+        <button id="btn-print" class="btn btn-secondary" onclick="window.print()">Imprimer / PDF</button>
+      </div>
+    </article>
+
+  </section>
+
+  </div><!-- /#panel-single -->
+
+  <div role="tabpanel" id="panel-multi" aria-labelledby="tab-multi" hidden>
+
+  <section id="search-multi" class="card search-card" hidden>
+    <p class="muted small">Comparaison de 2 à 10 communes de votre choix, sans sélection automatique ni condition de taille.</p>
+
+    <div class="custom-add-row">
+      <div class="field commune-field">
+        <label for="multi-input" class="visually-hidden">Ajouter une commune</label>
+        <input id="multi-input" type="text"
+               autocomplete="off" inputmode="search"
+               role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="multi-autocomplete"
+               placeholder="Saisir un nom ou un code Insee à ajouter">
+        <ul id="multi-autocomplete" class="autocomplete" role="listbox" aria-label="Suggestions de communes"></ul>
+      </div>
+    </div>
+
+    <div id="multi-chips" class="commune-chips" aria-live="polite"></div>
+
+    <p id="multi-note" class="muted small" hidden>Entreprises actives : unités légales ayant eu une activité économique au cours de l'année (secteur marchand, hors agriculture). Le nombre pour 1 000 habitants rapporte les entreprises actives de 2024 à la population au 1<sup>er</sup> janvier 2025.</p>
+
+    <div id="multi-table-wrap" class="table-wrap" hidden>
+      <table id="multi-table">
+        <thead>
+          <tr>
+            <th scope="col">Commune</th>
+            <th scope="col">Dépt</th>
+            <th scope="col">Population 2025</th>
+            <th scope="col">Entreprises actives 2024</th>
+            <th scope="col">Pour 1&nbsp;000 hab.</th>
+            <th scope="col">Croissance 2014→2024</th>
+            <th scope="col">Créations 2025</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p id="multi-empty" class="muted small">
+      Ajoutez au moins deux communes pour établir la comparaison.
+    </p>
+
+    <div class="row">
+      <button id="btn-multi-export" class="btn btn-secondary" hidden>Exporter CSV</button>
+      <button id="btn-multi-print"  class="btn btn-secondary" hidden onclick="window.print()">Imprimer / PDF</button>
+    </div>
+  </section>
+
+  </div><!-- /#panel-multi -->
+
+</main>
+
+<footer class="app-footer">
+  <div class="container">
+    <p>
+      Données : <a href="https://www.insee.fr/fr/metadonnees/source/serie/s2120" target="_blank" rel="noopener">Insee — fichier Side (Système d'information sur la démographie d'entreprises)</a>,
+      populations de référence du Recensement de la population, référentiel géographique
+      <a href="https://geo.api.gouv.fr/" target="_blank" rel="noopener">geo.api.gouv.fr</a>.
+      Licence Ouverte version 2.0.
+    </p>
+    <p>
+      Initiative personnelle : ce site n'est ni édité ni validé par l'Insee ou par une administration.
+    </p>
+    <p>
+      Code source <a href="https://github.com/brunocpu/comparateur-entreprises-communes" target="_blank" rel="noopener">sur GitHub</a>
+      sous licence MIT —
+      <span id="data-version">données Insee : population 2025, entreprises 2024, créations 2025</span>.
+      Mise à jour des fichiers par l'Insee :
+      <span id="source-updates">entreprises 23/07/2026, créations 05/08/2026, populations 17/12/2026</span>.
+    </p>
+    <div class="methodo">
+      <p class="methodo-intro">
+        Le comparateur situe une commune par rapport à dix communes comparables au plus,
+        sélectionnées selon leur population et leur profil sectoriel. Les données sont issues du
+        fichier Side (démographie d'entreprises) et des populations de référence du Recensement,
+        publiés par l'Insee. Les calculs d'écarts, de médianes et de proximité sont propres à ce site.
+      </p>
+      <details>
+        <summary>Note méthodologique</summary>
+        <p>
+          <strong>Territoires couverts.</strong> Le site couvre 33 986 territoires : les communes d'au
+          moins 50 habitants et les 45 arrondissements municipaux de Paris, Lyon et Marseille. Mayotte
+          et les collectivités d'outre-mer ne sont pas couvertes, faute de figurer dans le fichier des
+          populations de référence utilisé.
+        </p>
+        <p>
+          <strong>Sélection des communes comparables.</strong> La sélection s'opère en deux étapes.
+          Sont d'abord retenues les communes de la zone choisie dont la population municipale est
+          comprise entre 80 % et 125 % de celle de la commune analysée. Les communes sans unité légale
+          active, dont le profil sectoriel n'est pas défini, sont écartées (59 sur 33 986 au
+          millésime 2024). Les communes restantes sont classées par un score qui combine la
+          ressemblance du profil sectoriel (67 %) et l'écart de population (33 %). En mode « Autour »,
+          la distance géographique s'y ajoute ; les pondérations sont alors de 60 %, 30 % et 10 %. Les
+          dix communes les plus proches sont retenues. Un arrondissement municipal
+          n'y figure que si le territoire analysé en est lui-même un. L'analyse n'est pas proposée pour les communes
+          de moins de 2 000 habitants, où le nombre d'entreprises est trop faible pour comparer de
+          façon fiable leur répartition par secteur.
+        </p>
+        <p>
+          <strong>Portée des indicateurs.</strong> Les entreprises dénombrées sont des <em>unités
+          légales</em> dites « économiquement actives » : selon la définition de l'Insee, elles ont eu une
+          activité économique effective au cours de l'année, constatée notamment par un chiffre d'affaires
+          positif ou l'emploi de salariés. Le champ est celui des activités marchandes hors agriculture ;
+          les services publics non marchands n'y figurent pas. Une unité légale n'équivaut pas toujours à une entreprise
+          au sens économique : un groupe présent dans la commune par plusieurs sociétés compte pour
+          autant d'unités légales. Chaque unité est rattachée à la commune de son siège, même si ses
+          établissements sont situés ailleurs. Le nombre d'entreprises actives peut donc excéder
+          l'activité réellement exercée dans les communes qui accueillent des sièges sociaux, et la
+          sous-estimer dans celles où sont implantés des établissements dont le siège est ailleurs. Les
+          effectifs salariés ne sont pas pris en compte.
+        </p>
+        <p>
+          <strong>Millésimes et nomenclatures.</strong> La population correspond à la population de référence au
+          1<sup>er</sup> janvier 2025 (millésime « 2025 »), qui entre en vigueur le 1<sup>er</sup> janvier 2027
+          et est établie à partir des cinq enquêtes annuelles de recensement les plus récentes. À partir
+          de ce millésime, l'Insee a adapté sa méthode de calcul afin d'avancer d'un an la date de
+          référence. Le nombre d'entreprises pour 1 000 habitants rapporte les unités légales actives
+          en 2024 à cette population, la plus proche de la fin de 2024 : l'Insee n'a pas publié de
+          population de référence pour 2024. La croissance compare les stocks de 2014 et de 2024, que l'Insee
+          produit selon une même méthode (dispositif Side) ; elle inclut les micro-entrepreneurs et n'est
+          pas calculée lorsque la commune comptait moins de 20 unités légales en 2014. Les créations
+          2025 dénombrent les nouvelles unités légales immatriculées, micro-entrepreneurs compris,
+          qu'elles aient ou non démarré leur activité ; selon l'Insee, elles ne peuvent donc pas être
+          rapportées au nombre d'entreprises actives. La répartition par secteur suit la nomenclature
+          agrégée A10 hors agriculture : ses neuf secteurs sont diffusés pour toutes les communes et
+          leur somme est égale au total.
+        </p>
+      </details>
+      <details id="mentions-legales">
+        <summary>Mentions légales</summary>
+        <p>
+          <strong>Éditeur.</strong> Site édité à titre non professionnel par un particulier.
+        </p>
+        <p>
+          <strong>Hébergeur.</strong> GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco,
+          CA 94107, États-Unis (service GitHub Pages).
+        </p>
+        <p>
+          <strong>Nature du site.</strong> Projet personnel, non officiel. Il n'est ni commandé ni
+          validé par l'Insee ou par une autre administration. Les résultats sont donnés à titre
+          indicatif ; seules les données publiées par l'Insee font référence.
+        </p>
+        <p>
+          <strong>Contact.</strong> Pour signaler une erreur : les
+          <a href="https://github.com/brunocpu/comparateur-entreprises-communes/issues" target="_blank" rel="noopener">signalements du dépôt GitHub</a>,
+          qui sont publics. Pour une demande portant sur des données personnelles ou un droit de
+          réponse : l'adresse indiquée sur le
+          <a href="https://github.com/brunocpu" target="_blank" rel="noopener">profil GitHub de l'éditeur</a>.
+        </p>
+        <p>
+          <strong>Données personnelles.</strong> Le site ne dépose pas de cookie, ne mesure pas son
+          audience et ne demande aucune information personnelle. Les communes recherchées restent dans
+          le navigateur, qui conserve aussi les données de l'Insee pour une consultation hors ligne.
+          L'hébergeur enregistre l'adresse IP des visiteurs pour des raisons de sécurité, selon sa
+          <a href="https://docs.github.com/fr/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">déclaration de confidentialité</a>.
+          Si la liste des régions ou des départements manque dans le navigateur, elle est demandée à
+          geo.api.gouv.fr, qui reçoit alors cette adresse.
+        </p>
+      </details>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>

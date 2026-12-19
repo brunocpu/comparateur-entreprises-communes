@@ -1,0 +1,21 @@
+{
+  "name": "comparateur-entreprises-communes-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Serveur MCP du comparateur de communes : recherche, analyse et comparaison à partir des données Insee.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node serveur.mjs",
+    "test": "node --test test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.6.0"
+  }
+}

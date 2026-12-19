@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <!-- Fond et filet inférieur -->
+  <rect width="1200" height="630" fill="#f5f1ea"/>
+  <line x1="0" y1="629" x2="1200" y2="629" stroke="#d9d3c4" stroke-width="2"/>
+
+  <!-- Colonne gauche : titre -->
+  <text x="80" y="100" font-family="GeistMono" font-size="20" fill="#6e6962" letter-spacing="3.5">
+    D'APRÈS LES DONNÉES DE L'INSEE
+  </text>
+
+  <text x="80" y="220" font-family="Fraunces" font-weight="500" font-size="48" fill="#1c1a16" letter-spacing="-0.8">
+    Comparateur de communes —
+  </text>
+  <text x="80" y="290" font-family="Fraunces" font-style="italic" font-weight="400" font-size="48" fill="#c2570e" letter-spacing="-0.8">
+    démographie des entreprises
+  </text>
+
+  <line x1="80" y1="345" x2="200" y2="345" stroke="#1c1a16" stroke-width="2"/>
+
+  <text x="80" y="398" font-family="Geist" font-weight="400" font-size="22" fill="#6b6660">
+    Situer une commune française parmi des communes
+  </text>
+  <text x="80" y="430" font-family="Geist" font-weight="400" font-size="22" fill="#6b6660">
+    comparables, à partir des données Insee : entreprises
+  </text>
+  <text x="80" y="462" font-family="Geist" font-weight="400" font-size="22" fill="#6b6660">
+    actives, créations, croissance, secteurs d'activité.
+  </text>
+
+  <!-- Colonne droite : extrait de la fiche d'Angers, comparée à dix communes
+       de France -->
+  <g transform="translate(770, 80)">
+    <rect x="0" y="0" width="360" height="470" fill="#fffefb" stroke="#d9d3c4" stroke-width="1" rx="6"/>
+
+    <text x="24" y="44" font-family="GeistMono" font-size="11" fill="#6e6962" letter-spacing="2.2">
+      COMMUNE · MAINE-ET-LOIRE
+    </text>
+    <text x="24" y="80" font-family="Fraunces" font-weight="500" font-size="28" fill="#1c1a16" letter-spacing="-0.6">
+      Angers
+    </text>
+    <line x1="24" y1="100" x2="336" y2="100" stroke="#d9d3c4"/>
+
+    <text x="24" y="130" font-family="GeistMono" font-size="11" fill="#6e6962" letter-spacing="2.2">
+      ENTREPRISES ACTIVES 2024
+    </text>
+    <text x="24" y="180" font-family="Fraunces" font-weight="400" font-size="56" fill="#1c1a16" letter-spacing="-1.4">
+      12 910
+    </text>
+
+    <!-- Échelle [12 714 ; 14 739], soit une marge de 12 % autour des extrêmes :
+         Angers = 12 910 → x = 30 ; Q1 = 13 489 → x = 119 ; médiane = 13 810 → x = 169 ;
+         Q3 = 14 543 → x = 282 -->
+    <g transform="translate(24, 210)">
+      <line x1="0" y1="14" x2="312" y2="14" stroke="#d9d3c4" stroke-width="1"/>
+      <rect x="119" y="6" width="163" height="16" fill="#ebe6da"/>
+      <line x1="169" y1="2" x2="169" y2="26" stroke="#6e6962" stroke-width="1.5"/>
+      <circle cx="30" cy="14" r="9" fill="#1c3d5a" stroke="#fffefb" stroke-width="3"/>
+    </g>
+    <text x="24" y="262" font-family="GeistMono" font-size="11" fill="#6e6962" letter-spacing="0.5">
+      Q1 13 489 · médiane 13 810 · Q3 14 543
+    </text>
+
+    <line x1="24" y1="284" x2="336" y2="284" stroke="#d9d3c4"/>
+
+    <!-- Trois des principaux secteurs, échelle de 0 à 60 % -->
+    <text x="24" y="312" font-family="GeistMono" font-size="11" fill="#6e6962" letter-spacing="2.2">
+      RÉPARTITION SECTORIELLE
+    </text>
+
+    <!-- Commerce, transports, hébergement : 20,4 % ; médiane 22,5 % -->
+    <text x="24" y="342" font-family="Geist" font-size="14" fill="#1c1a16">Commerce, transports</text>
+    <text x="336" y="342" font-family="GeistMono" font-size="12" fill="#6e6962" text-anchor="end">20,4 %</text>
+    <rect x="24" y="350" width="312" height="6" fill="#ebe6da"/>
+    <rect x="24" y="350" width="106" height="6" fill="#1c3d5a"/>
+    <line x1="141" y1="346" x2="141" y2="360" stroke="#c2570e" stroke-width="2"/>
+
+    <!-- Services scientifiques, soutien : 21,0 % ; médiane 19,8 % -->
+    <text x="24" y="385" font-family="Geist" font-size="14" fill="#1c1a16">Services scientifiques</text>
+    <text x="336" y="385" font-family="GeistMono" font-size="12" fill="#6e6962" text-anchor="end">21,0 %</text>
+    <rect x="24" y="393" width="312" height="6" fill="#ebe6da"/>
+    <rect x="24" y="393" width="109" height="6" fill="#1c3d5a"/>
+    <line x1="127" y1="389" x2="127" y2="403" stroke="#c2570e" stroke-width="2"/>
+
+    <!-- Enseignement, santé, action sociale : 21,2 % ; médiane 18,2 % -->
+    <text x="24" y="428" font-family="Geist" font-size="14" fill="#1c1a16">Enseignement, santé</text>
+    <text x="336" y="428" font-family="GeistMono" font-size="12" fill="#6e6962" text-anchor="end">21,2 %</text>
+    <rect x="24" y="436" width="312" height="6" fill="#ebe6da"/>
+    <rect x="24" y="436" width="110" height="6" fill="#1c3d5a"/>
+    <line x1="118" y1="432" x2="118" y2="446" stroke="#c2570e" stroke-width="2"/>
+  </g>
+</svg>

@@ -1,0 +1,31 @@
+version: 2
+
+# Surveillance des dépendances npm et des versions d'actions GitHub.
+# Périodicité mensuelle : les dépendances npm servent à produire l'image d'aperçu
+# (racine) et au serveur MCP (mcp/) ; elles n'ont pas d'effet sur le site.
+# Titres produits : « chore(deps-dev): … », « chore(deps): … », « chore(ci): … ».
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+
+  - package-ecosystem: "npm"
+    directory: "/mcp"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "chore(ci)"

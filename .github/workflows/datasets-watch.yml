@@ -1,0 +1,46 @@
+name: Watch Insee datasets
+
+# Sonde hebdomadaire des sources de données (Insee Melodi + geo.api.gouv.fr).
+# Échoue si un jeu de données a été renommé ou retiré, si une URL de
+# téléchargement ne répond plus, ou si un millésime plus récent est publié.
+# En cas d'échec, une issue étiquetée « ci-alerte » est ouverte ou commentée.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * 1'   # tous les lundis 06:00 UTC
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+
+      - name: Sonde catalogue Insee
+        run: node scripts/check-datasets.mjs
+
+      # Un échec de cron ne notifie pas toujours par courriel (réglages de
+      # notification GitHub) : l'issue reste visible dans le dépôt et notifie
+      # ses observateurs. Échec répété : commentaire sur l'issue déjà ouverte.
+      - name: Signaler l'échec par une issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: "Échec du workflow « ${{ github.workflow }} »"
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create ci-alerte --color B60205 --description "Échec d'un workflow planifié" --force
+          num=$(gh issue list --label ci-alerte --state open --json number,title \
+            --jq '.[] | "\(.number)\t\(.title)"' | awk -F'\t' -v t="$TITLE" '$2 == t { print $1; exit }')
+          if [ -n "$num" ]; then
+            gh issue comment "$num" --body "Nouvel échec : $RUN_URL"
+          else
+            gh issue create --title "$TITLE" --label ci-alerte \
+              --body "Le workflow a échoué : $RUN_URL. Consulter le journal, corriger, puis fermer cette issue."
+          fi

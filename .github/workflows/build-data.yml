@@ -1,0 +1,61 @@
+name: Refresh bundled data
+
+# Régénère data/communes-2024.json depuis l'API Insee Melodi.
+# - Exécution annuelle, le 15 novembre.
+# - Exécution manuelle depuis l'onglet Actions (workflow_dispatch).
+# Si le contenu a changé, il est enregistré par un commit et pages.yml le déploie
+# (déclencheur workflow_run) : un push fait avec le GITHUB_TOKEN ne déclenche
+# pas à lui seul d'autre workflow. Sinon, le fichier reste identique et aucun
+# commit n'est créé.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 4 15 11 *'   # 15 novembre 04:00 UTC
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+
+      - name: Régénérer l'artefact
+        run: node scripts/build-data.mjs
+
+      - name: Enregistrer les changements
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "Aucun changement dans data/."
+          else
+            git commit -m "chore(data): mise à jour des données Insee"
+            git push
+          fi
+
+      # Un échec de cron ne notifie pas toujours par courriel (réglages de
+      # notification GitHub) : l'issue reste visible dans le dépôt et notifie
+      # ses observateurs. Échec répété : commentaire sur l'issue déjà ouverte.
+      - name: Signaler l'échec par une issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: "Échec du workflow « ${{ github.workflow }} »"
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create ci-alerte --color B60205 --description "Échec d'un workflow planifié" --force
+          num=$(gh issue list --label ci-alerte --state open --json number,title \
+            --jq '.[] | "\(.number)\t\(.title)"' | awk -F'\t' -v t="$TITLE" '$2 == t { print $1; exit }')
+          if [ -n "$num" ]; then
+            gh issue comment "$num" --body "Nouvel échec : $RUN_URL"
+          else
+            gh issue create --title "$TITLE" --label ci-alerte \
+              --body "Le workflow a échoué : $RUN_URL. Consulter le journal, corriger, puis fermer cette issue."
+          fi
