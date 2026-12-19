@@ -129,6 +129,8 @@ describe('format', () => {
 describe('normalize (recherche de communes)', () => {
   test('minuscules, sans accent', () => assert.equal(normalize('Romans-sur-Isère'), 'romans sur isere'));
   test('apostrophes & ponctuation → espace', () => assert.equal(normalize("L'Île-d'Aix"), 'l ile d aix'));
+  test('ponctuations successives → une seule espace', () =>
+    assert.equal(normalize('Saint-Paterne - Le Chevain'), 'saint paterne le chevain'));
   test('chaîne vide', () => assert.equal(normalize(''), ''));
   test('espaces de début et de fin retirées', () => assert.equal(normalize('  Paris  '), 'paris'));
   test('ligature développée', () => assert.equal(normalize('Œuilly'), 'oeuilly'));
@@ -145,6 +147,17 @@ describe('searchCommunes', () => {
     assert.deepEqual(codes('to', 3), ['31555', '83137', '37261']));
   test('nom commençant par la saisie avant nom la contenant', () =>
     assert.equal(codes('arles')[0], '13004'));
+  test('nom exact avant nom plus long d\'une commune plus peuplée', () => {
+    for (const [nom, code] of [['Ver', '50626'], ['Mont', '64396'], ['Villé', '67507'], ['Saint-Pierre', '67429']]) {
+      assert.ok(codes(nom).includes(code), `${nom} (${code})`);
+    }
+    assert.deepEqual(codes('Saint-Denis', 2), ['97411', '93066']);
+  });
+  test('nom contenant des ponctuations successives', () => {
+    assert.deepEqual(codes('Saint-Paterne - Le Chevain'), ['72308']);
+    assert.deepEqual(codes('Château-Chinon (Ville)'), ['58062']);
+    assert.deepEqual(codes('chateau chinon ville'), ['58062']);
+  });
   test('code Insee', () => assert.deepEqual(codes('13004'), ['13004']));
   test('code corse, majuscule ou minuscule', () => {
     assert.deepEqual(codes('2A004'), ['2A004']);

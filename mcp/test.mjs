@@ -54,6 +54,18 @@ describe('serveur MCP', () => {
     assert.match(r.note, /Mayotte/);
   });
 
+  test('rechercher_commune : reformulation proposée avant le champ des données', async () => {
+    for (const recherche of ['Dijno', 'Lyon 3ème', '49000', 'Angers (49)']) {
+      const { note } = await appeler('rechercher_commune', { recherche });
+      assert.match(note, /orthographe.*nom seul.*code postal.*50 habitants/, recherche);
+    }
+  });
+
+  test('rechercher_commune : nom d\'une seule lettre', async () => {
+    const { resultats } = await appeler('rechercher_commune', { recherche: 'Y' });
+    assert.equal(resultats[0].code_insee, '80829');
+  });
+
   test('analyser_commune : mêmes résultats que le site, sur tous les cas de référence', async () => {
     for (const cas of reference.cases) {
       const { kind, value } = cas.scope;
@@ -93,6 +105,27 @@ describe('serveur MCP', () => {
     assert.match(r.source.donnees, /Insee/);
   });
 
+  test('analyser_commune : zone désignée par son code ou par son nom', async () => {
+    for (const [zone, code_zone, attendu] of [
+      ['region', '53', 'Région Bretagne'],
+      ['region', 'Bretagne', 'Région Bretagne'],
+      ['region', 'provence alpes cote d\'azur', 'Région Provence-Alpes-Côte d\'Azur'],
+      ['departement', 'Drôme', 'Département Drôme (26)'],
+      ['departement', '2a', 'Département Corse-du-Sud (2A)']
+    ]) {
+      const r = await appeler('analyser_commune', { code_insee: '49007', zone, code_zone });
+      assert.equal(r.zone, attendu, code_zone);
+    }
+  });
+
+  test('analyser_commune : régions valides énumérées si la région est inconnue', async () => {
+    const { erreur } = await appeler('analyser_commune', { code_insee: '49007', zone: 'region', code_zone: '99' });
+    assert.match(erreur, /inconnu : 99/);
+    assert.match(erreur, /Bretagne \(53\)/);
+    assert.match(erreur, /Corse \(94\)/);
+    assert.doesNotMatch(erreur, /Mayotte/);
+  });
+
   test('comparer_communes : valeurs, doublons retirés, croissance non calculée signalée', async () => {
     const r = await appeler('comparer_communes', { codes_insee: ['13004', '97357', '13004'] });
     assert.deepEqual(r.communes.map(c => c.code_insee), ['13004', '97357']);
@@ -114,9 +147,23 @@ describe('serveur MCP', () => {
     });
   }
 
+  const refus = (name, args) => client.callTool({ name, arguments: args })
+    .catch(err => ({ isError: true, content: [{ text: err.message }] }));
+
   test('paramètre hors limites refusé', async () => {
-    const r = await client.callTool({ name: 'analyser_commune', arguments: { code_insee: '13004', zone: 'rayon', rayon_km: 5000 } })
-      .catch(err => ({ isError: true, content: [{ text: err.message }] }));
+    const r = await refus('analyser_commune', { code_insee: '13004', zone: 'rayon', rayon_km: 5000 });
     assert.equal(r.isError, true);
+  });
+
+  test('paramètre inconnu refusé et nommé, pour chaque outil', async () => {
+    for (const [outil, args] of [
+      ['rechercher_commune', { recherche: 'Angers' }],
+      ['analyser_commune', { code_insee: '49007', zone: 'region' }],
+      ['comparer_communes', { codes_insee: ['49007', '21231'] }]
+    ]) {
+      const r = await refus(outil, { ...args, region: 'Bretagne' });
+      assert.equal(r.isError, true, outil);
+      assert.match(r.content[0].text, /region/, outil);
+    }
   });
 });

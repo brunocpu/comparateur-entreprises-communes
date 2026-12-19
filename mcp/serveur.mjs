@@ -36,9 +36,9 @@ function creerServeur() {
 
   serveur.registerTool('rechercher_commune', {
     title: 'Rechercher une commune',
-    description: 'Recherche une commune ou un arrondissement municipal par nom ou par code Insee. Renvoie le code Insee, le département, la région et la population, les plus peuplées en premier.',
-    inputSchema: z.object({
-      recherche: z.string().min(2).describe('Nom, début de nom ou code Insee'),
+    description: 'Recherche une commune ou un arrondissement municipal par nom ou par code Insee. Renvoie le code Insee, le département, la région et la population, les noms identiques à la saisie en premier, puis par population décroissante.',
+    inputSchema: z.strictObject({
+      recherche: z.string().min(1).describe('Nom, partie du nom ou code Insee (et non code postal), sans département'),
       limite: z.number().int().min(1).max(50).optional().describe('Nombre maximal de résultats (10 par défaut)')
     }),
     annotations: LECTURE_SEULE
@@ -47,12 +47,12 @@ function creerServeur() {
   serveur.registerTool('analyser_commune', {
     title: 'Situer une commune parmi ses comparables',
     description: 'Sélectionne jusqu\'à dix communes comparables par la population (80 % à 125 %) et le profil sectoriel (hors arrondissements municipaux, sauf si le territoire analysé en est un), puis situe la commune par rapport à leur médiane et à leurs quartiles : entreprises actives, nombre pour 1 000 habitants, croissance sur dix ans, créations annuelles, répartition par secteur. Commune d\'au moins 2 000 habitants.',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       code_insee: codeInsee,
       zone: z.enum(['departement', 'region', 'france', 'rayon']).optional()
         .describe('Zone où chercher les comparables ; par défaut, le département de la commune'),
       code_zone: z.string().optional()
-        .describe('Code Insee d\'un autre département ou d\'une autre région que ceux de la commune'),
+        .describe('Code Insee ou nom d\'un autre département ou d\'une autre région que ceux de la commune (exemples : 35, Bretagne), avec zone = "departement" ou "region"'),
       rayon_km: z.number().min(5).max(500).optional()
         .describe('Rayon en kilomètres, avec zone = "rayon" (50 par défaut)')
     }),
@@ -62,7 +62,7 @@ function creerServeur() {
   serveur.registerTool('comparer_communes', {
     title: 'Comparer des communes choisies',
     description: 'Compare de 2 à 10 communes désignées par leur code Insee sur les mêmes indicateurs, sans condition de taille ni de profil.',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       codes_insee: z.array(codeInsee).min(2).max(10)
     }),
     annotations: LECTURE_SEULE

@@ -13,7 +13,7 @@ import {
   STOCK_BASELINE_YEAR, STOCK_YEAR, checkArtefact
 } from '../js/insee-api.js';
 import { scopeLabel } from '../js/format.js';
-import { buildSearchIndex, searchCommunes } from '../js/util.js';
+import { buildSearchIndex, normalize, searchCommunes } from '../js/util.js';
 
 // Erreur due aux paramètres reçus : son message est renvoyé au modèle, qui peut
 // corriger sa demande.
@@ -36,7 +36,10 @@ const PRECAUTIONS = [
   'Ne pas calculer de taux créations / entreprises actives : selon l\'Insee, les créations ne peuvent pas être rapportées aux stocks, car elles dénombrent des immatriculations, que l\'activité ait démarré ou non.'
 ];
 
-const HORS_CHAMP = 'Aucun résultat. Ne sont pas couvertes : les communes de moins de 50 habitants, Mayotte et les collectivités d\'outre-mer.';
+const SANS_RESULTAT = 'Aucun résultat pour cette saisie, ce qui ne signifie pas que la commune est absente des données. ' +
+  'Vérifier l\'orthographe et essayer le nom seul, sans département ni numéro d\'arrondissement ; ' +
+  'le code postal n\'est pas reconnu, seul le code Insee l\'est. ' +
+  'Ne sont pas couvertes : les communes de moins de 50 habitants, Mayotte et les collectivités d\'outre-mer.';
 
 const arrondi = (v, decimales = 1) =>
   v == null || !Number.isFinite(v) ? null : Number(v.toFixed(decimales));
@@ -90,6 +93,25 @@ export function ouvrir(url = new URL(`../${ARTEFACT_PATH}`, import.meta.url)) {
     ? ['Croissance non calculée (null) lorsque la commune comptait moins de 20 unités légales en ' + `${STOCK_BASELINE_YEAR}.`]
     : [];
 
+  // Département ou région désigné par son code Insee ou par son nom.
+  function codeZone(type, liste, saisie) {
+    const code = saisie.trim().toUpperCase();
+    if (liste.has(code)) return code;
+    const nom = normalize(saisie);
+    const trouvee = [...liste.values()].find(z => normalize(z.nom) === nom);
+    if (trouvee) return trouvee.code;
+    if (type === 'region') {
+      const couvertes = [...liste.values()].filter(r => communes.some(c => c.codeRegion === r.code));
+      throw new ErreurDemande(
+        `Code ou nom de région inconnu : ${saisie}. Régions : ${couvertes.map(r => `${r.nom} (${r.code})`).join(', ')}.`
+      );
+    }
+    throw new ErreurDemande(
+      `Code ou nom de département inconnu : ${saisie}. Indiquer un code (49, 2A, 974) ou un nom (Maine-et-Loire) ; ` +
+      'pour une région, préciser zone = "region".'
+    );
+  }
+
   function zone({ zone: type = 'departement', code_zone, rayon_km }, cible) {
     if (code_zone != null && type !== 'departement' && type !== 'region') {
       throw new ErreurDemande('code_zone ne s\'utilise qu\'avec zone = "departement" ou "region".');
@@ -102,15 +124,13 @@ export function ouvrir(url = new URL(`../${ARTEFACT_PATH}`, import.meta.url)) {
     const [kind, liste, parDefaut] = type === 'region'
       ? ['region', regions, cible.codeRegion]
       : ['departement', departements, cible.dept];
-    const value = code_zone == null ? parDefaut : String(code_zone).trim().toUpperCase();
-    if (!liste.has(value)) throw new ErreurDemande(`Code ${type} inconnu : ${value}.`);
-    return { kind, value };
+    return { kind, value: code_zone == null ? parDefaut : codeZone(type, liste, code_zone) };
   }
 
   return {
     rechercher({ recherche, limite = 10 }) {
       const resultats = searchCommunes(index, recherche, limite).map(identite);
-      return resultats.length ? { resultats } : { resultats, note: HORS_CHAMP };
+      return resultats.length ? { resultats } : { resultats, note: SANS_RESULTAT };
     },
 
     analyser({ code_insee, ...options }) {
