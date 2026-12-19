@@ -9,7 +9,8 @@
 //   1. le jeu de données figure au catalogue ;
 //   2. le fichier CSV retenu figure parmi ses produits ;
 //   3. l'adresse de téléchargement répond (HEAD 200) ;
-//   4. aucun millésime ni aucune année d'observation plus récents ne sont publiés.
+//   4. aucun millésime plus récent n'est publié pour les stocks d'entreprises, dont
+//      l'année est retenue pour tous les indicateurs.
 //
 // Code de sortie 1 si l'un des contrôles échoue ; le workflow ouvre alors une
 // issue dans le dépôt.
@@ -113,7 +114,9 @@ for (const [key, { ds, product }] of Object.entries(PRODUCTS)) {
   const derniere = anneeDe(entry.temporal?.endPeriod);
   const premiere = anneeDe(entry.temporal?.startPeriod);
   if (lue && derniere) {
-    if (derniere > Number(lue)) {
+    if (derniere > Number(lue) && key !== 'stocks') {
+      ok(`observations jusqu'en ${derniere} ; l'application retient ${lue}, année des stocks`);
+    } else if (derniere > Number(lue)) {
       fail('ANNEE', `observation ${derniere} publiée, l'application lit ${lue} (js/insee-api.js).`);
     } else if (derniere < Number(lue)) {
       fail('ANNEE', `l'application lit ${lue}, absent du jeu qui s'arrête en ${derniere}.`);

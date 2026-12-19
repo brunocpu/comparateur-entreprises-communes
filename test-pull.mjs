@@ -1,5 +1,5 @@
 // Test de bout en bout : extraction complète depuis l'API Insee, puis sélection
-// des comparables. Durée : quelques minutes selon le débit (~234 Mo).
+// des comparables. Durée : quelques minutes selon le débit (~239 Mo).
 //
 // Usage : node test-pull.mjs
 

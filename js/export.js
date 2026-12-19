@@ -24,7 +24,7 @@ function csvEscape(s) {
 }
 
 const SEP = ';';
-const SOURCES = `# Sources : Insee Side (démographie d'entreprises), populations de référence du Recensement, geo.api.gouv.fr. Licence Ouverte 2.0. Mise à jour par l'Insee : entreprises ${SOURCE_UPDATES.stocks}, créations ${SOURCE_UPDATES.creations}, populations ${SOURCE_UPDATES.populations}.`;
+const SOURCES = `# Sources : Insee Side (démographie d'entreprises), populations municipales du Recensement, geo.api.gouv.fr. Licence Ouverte 2.0. Mise à jour par l'Insee : entreprises ${SOURCE_UPDATES.stocks}, créations ${SOURCE_UPDATES.creations}, populations ${SOURCE_UPDATES.populations}.`;
 const todayFr = () => new Date().toLocaleDateString('fr-FR');
 
 // La colonne « Type » distingue la cible, les comparables et les quartiles.

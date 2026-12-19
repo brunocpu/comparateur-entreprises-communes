@@ -53,12 +53,11 @@
       données ouvertes de l'Insee.
     </p>
     <p class="subtitle">
-      Indicateurs : entreprises actives en 2024 (hors agriculture), nombre pour 1 000 habitants,
-      croissance de 2014 à 2024, créations de l'année 2025, répartition par secteur d'activité.
+      Indicateurs 2024 : entreprises actives (hors agriculture), nombre pour 1 000 habitants,
+      croissance depuis 2014, créations, répartition par secteur d'activité.
     </p>
     <p class="header-meta" id="header-meta" hidden>
       <span id="cache-status"></span>
-      <button type="button" id="btn-refresh" class="btn-link">Rafraîchir les données</button>
     </p>
   </div>
 </header>
@@ -69,7 +68,7 @@
     <h2>Chargement des données Insee</h2>
     <p>
       Entreprises actives, créations d'entreprises et population municipale de près de
-      34 000 communes (sources : Insee, fichier Side et populations de référence du
+      34 000 communes (sources : Insee, fichier Side et populations municipales du
       Recensement). Le navigateur télécharge un fichier d'environ 2,5 Mo et le conserve
       pour permettre une consultation hors ligne. Le bouton « Rafraîchir les données »,
       en haut de page, récupère la dernière version publiée.
@@ -171,14 +170,14 @@
           <span class="indicator-delta" id="ind-growth-delta"></span>
         </div>
         <div class="indicator">
-          <span class="indicator-label">Créations d'entreprises 2025</span>
+          <span class="indicator-label">Créations d'entreprises 2024</span>
           <span class="indicator-value" id="ind-crea">—</span>
           <div class="indicator-bullet" id="ind-crea-bullet"></div>
           <span class="indicator-delta" id="ind-crea-delta"></span>
         </div>
       </div>
 
-      <p class="muted small">Entreprises actives : unités légales ayant eu une activité économique au cours de l'année (secteur marchand, hors agriculture). Le nombre pour 1 000 habitants rapporte les entreprises actives de 2024 à la population au 1<sup>er</sup> janvier 2025.</p>
+      <p class="muted small">Entreprises actives : unités légales ayant eu une activité économique au cours de l'année (secteur marchand, hors agriculture). Population municipale au 1<sup>er</sup> janvier 2024.</p>
     </article>
 
     <article class="card">
@@ -199,11 +198,11 @@
             <tr>
               <th scope="col">Commune</th>
               <th scope="col">Dépt</th>
-              <th scope="col">Population 2025</th>
+              <th scope="col">Population 2024</th>
               <th scope="col">Entreprises actives 2024</th>
               <th scope="col">Pour 1&nbsp;000 hab.</th>
               <th scope="col">Croissance 2014→2024</th>
-              <th scope="col">Créations 2025</th>
+              <th scope="col">Créations 2024</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -243,7 +242,7 @@
 
     <div id="multi-chips" class="commune-chips" aria-live="polite"></div>
 
-    <p id="multi-note" class="muted small" hidden>Entreprises actives : unités légales ayant eu une activité économique au cours de l'année (secteur marchand, hors agriculture). Le nombre pour 1 000 habitants rapporte les entreprises actives de 2024 à la population au 1<sup>er</sup> janvier 2025.</p>
+    <p id="multi-note" class="muted small" hidden>Entreprises actives : unités légales ayant eu une activité économique au cours de l'année (secteur marchand, hors agriculture). Population municipale au 1<sup>er</sup> janvier 2024.</p>
 
     <div id="multi-table-wrap" class="table-wrap" hidden>
       <table id="multi-table">
@@ -251,11 +250,11 @@
           <tr>
             <th scope="col">Commune</th>
             <th scope="col">Dépt</th>
-            <th scope="col">Population 2025</th>
+            <th scope="col">Population 2024</th>
             <th scope="col">Entreprises actives 2024</th>
             <th scope="col">Pour 1&nbsp;000 hab.</th>
             <th scope="col">Croissance 2014→2024</th>
-            <th scope="col">Créations 2025</th>
+            <th scope="col">Créations 2024</th>
           </tr>
         </thead>
         <tbody></tbody>
@@ -279,7 +278,7 @@
   <div class="container">
     <p>
       Données : <a href="https://www.insee.fr/fr/metadonnees/source/serie/s2120" target="_blank" rel="noopener">Insee — fichier Side (Système d'information sur la démographie d'entreprises)</a>,
-      populations de référence du Recensement de la population, référentiel géographique
+      populations municipales du Recensement de la population, référentiel géographique
       <a href="https://geo.api.gouv.fr/" target="_blank" rel="noopener">geo.api.gouv.fr</a>.
       Licence Ouverte version 2.0.
     </p>
@@ -289,7 +288,7 @@
     <p>
       Code source <a href="https://github.com/brunocpu/comparateur-entreprises-communes" target="_blank" rel="noopener">sur GitHub</a>
       sous licence MIT —
-      <span id="data-version">données Insee : population 2025, entreprises 2024, créations 2025</span>.
+      <span id="data-version">données Insee : population 2024, entreprises 2024, créations 2024</span>.
       Mise à jour des fichiers par l'Insee :
       <span id="source-updates">entreprises 23/07/2026, créations 05/08/2026, populations 17/12/2026</span>.
     </p>
@@ -297,22 +296,22 @@
       <p class="methodo-intro">
         Le comparateur situe une commune par rapport à dix communes comparables au plus,
         sélectionnées selon leur population et leur profil sectoriel. Les données sont issues du
-        fichier Side (démographie d'entreprises) et des populations de référence du Recensement,
+        fichier Side (démographie d'entreprises) et des populations municipales du Recensement,
         publiés par l'Insee. Les calculs d'écarts, de médianes et de proximité sont propres à ce site.
       </p>
       <details>
         <summary>Note méthodologique</summary>
         <p>
-          <strong>Territoires couverts.</strong> Le site couvre 33 986 territoires : les communes d'au
+          <strong>Territoires couverts.</strong> Le site couvre 33 995 territoires : les communes d'au
           moins 50 habitants et les 45 arrondissements municipaux de Paris, Lyon et Marseille. Mayotte
           et les collectivités d'outre-mer ne sont pas couvertes, faute de figurer dans le fichier des
-          populations de référence utilisé.
+          populations municipales utilisé.
         </p>
         <p>
           <strong>Sélection des communes comparables.</strong> La sélection s'opère en deux étapes.
           Sont d'abord retenues les communes de la zone choisie dont la population municipale est
           comprise entre 80 % et 125 % de celle de la commune analysée. Les communes sans unité légale
-          active, dont le profil sectoriel n'est pas défini, sont écartées (59 sur 33 986 au
+          active, dont le profil sectoriel n'est pas défini, sont écartées (59 sur 33 995 au
           millésime 2024). Les communes restantes sont classées par un score qui combine la
           ressemblance du profil sectoriel (67 %) et l'écart de population (33 %). En mode « Autour »,
           la distance géographique s'y ajoute ; les pondérations sont alors de 60 %, 30 % et 10 %. Les
@@ -335,16 +334,13 @@
           effectifs salariés ne sont pas pris en compte.
         </p>
         <p>
-          <strong>Millésimes et nomenclatures.</strong> La population correspond à la population de référence au
-          1<sup>er</sup> janvier 2025 (millésime « 2025 »), qui entre en vigueur le 1<sup>er</sup> janvier 2027
-          et est établie à partir des cinq enquêtes annuelles de recensement les plus récentes. À partir
-          de ce millésime, l'Insee a adapté sa méthode de calcul afin d'avancer d'un an la date de
-          référence. Le nombre d'entreprises pour 1 000 habitants rapporte les unités légales actives
-          en 2024 à cette population, la plus proche de la fin de 2024 : l'Insee n'a pas publié de
-          population de référence pour 2024. La croissance compare les stocks de 2014 et de 2024, que l'Insee
+          <strong>Millésimes et nomenclatures.</strong> Tous les indicateurs portent sur l'année
+          2024, la plus récente disponible pour le nombre d'entreprises actives. La population est la
+          population municipale au 1<sup>er</sup> janvier 2024, issue du fichier de l'Insee
+          « Populations municipales de 1968 à 2025 ». La croissance compare les stocks de 2014 et de 2024, que l'Insee
           produit selon une même méthode (dispositif Side) ; elle inclut les micro-entrepreneurs et n'est
           pas calculée lorsque la commune comptait moins de 20 unités légales en 2014. Les créations
-          2025 dénombrent les nouvelles unités légales immatriculées, micro-entrepreneurs compris,
+          2024 dénombrent les nouvelles unités légales immatriculées, micro-entrepreneurs compris,
           qu'elles aient ou non démarré leur activité ; selon l'Insee, elles ne peuvent donc pas être
           rapportées au nombre d'entreprises actives. La répartition par secteur suit la nomenclature
           agrégée A10 hors agriculture : ses neuf secteurs sont diffusés pour toutes les communes et

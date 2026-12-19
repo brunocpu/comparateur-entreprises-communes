@@ -261,10 +261,10 @@ describe('parcours navigateur', { skip: !CHROME && 'Chrome introuvable — défi
     await cdp.send('Page.navigate', { url: base });
     await loaded;
     await waitUntil(`!document.getElementById('search').hidden`, 60000, 'recherche affichée');
-    assert.match(norm(await text('#cache-status')), /^33 941 communes et 45 arrondissements municipaux · fichier généré le \d{2}\/\d{2}\/\d{4}$/);
+    assert.match(norm(await text('#cache-status')), /^33 950 communes et 45 arrondissements municipaux · fichier généré le \d{2}\/\d{2}\/\d{4}$/);
     assert.equal(requests.filter(u => u.includes('api.insee.fr')).length, 0);
     assert.equal(await getMeta('dataVersion'), DATA_VERSION);
-    assert.equal(await countCommunes(), 33986);
+    assert.equal(await countCommunes(), 33995);
   });
 
   test('S21 aucune requête vers un site tiers ; polices servies par le site', async () => {
@@ -279,9 +279,9 @@ describe('parcours navigateur', { skip: !CHROME && 'Chrome introuvable — défi
     await pickCommune('#commune-input', '#autocomplete', 'Romans-sur', '26281');
     await waitUntil(`!document.getElementById('results').hidden`, 10000, 'résultats affichés');
     assert.equal(norm(await text('#ind-stock')), '2 883');
-    assert.equal(norm(await text('#ind-density')), '87,3');
+    assert.equal(norm(await text('#ind-density')), '87');
     assert.equal(norm(await text('#ind-growth')), '33,8 %');
-    assert.equal(norm(await text('#ind-crea')), '500');
+    assert.equal(norm(await text('#ind-crea')), '550');
     assert.match(norm(await text('#comparables-h2')), /Drôme \(26\) · n = 1$/);
     assert.equal(await isHidden('#comparables-warning'), false);
     assert.match(norm(await text('#comparables-warning')), /^Sélection limitée — 1 commune comparable\./);
@@ -420,7 +420,7 @@ describe('parcours navigateur', { skip: !CHROME && 'Chrome introuvable — défi
     await waitUntil(`!document.getElementById('errors').hidden`, 5000, 'message d\'erreur');
     assert.equal(norm(await text('#error-title')), 'Comparaison indisponible — commune trop petite');
     const message = norm(await text('#error-message'));
-    assert.match(message, /^Arthémonay compte 626 habitants\. En dessous de 2 000 habitants, le nombre d'entreprises est trop faible/);
+    assert.match(message, /^Arthémonay compte 610 habitants\. En dessous de 2 000 habitants, le nombre d'entreprises est trop faible/);
     assert.equal(await isHidden('#results'), true);
   });
 
@@ -496,7 +496,7 @@ describe('parcours navigateur', { skip: !CHROME && 'Chrome introuvable — défi
     await waitUntil(`!document.getElementById('search').hidden`, 60000, 'recherche affichée');
     assert.equal(requests.filter(u => u.endsWith(ARTEFACT_URL_PATH)).length, before + 1);
     assert.equal(await getMeta('dataVersion'), DATA_VERSION);
-    assert.equal(await countCommunes(), 33986);
+    assert.equal(await countCommunes(), 33995);
   });
 
   test('S12 le service worker ne met pas l\'artefact en cache', async () => {
@@ -511,31 +511,52 @@ describe('parcours navigateur', { skip: !CHROME && 'Chrome introuvable — défi
     assert.deepEqual(cached.filter(u => u.includes('/data/')), []);
   });
 
-  test('S7 rafraîchissement : artefact repris, aucun appel à l\'API Insee', async () => {
-    const before = requests.filter(u => u.endsWith(ARTEFACT_URL_PATH)).length;
-    await evaluate(`document.getElementById('progress-label').textContent = ''`);
-    await click('#btn-refresh');
-    await waitUntil(`/^Terminé/.test(document.getElementById('progress-label').textContent)`, 60000, 'rafraîchissement terminé');
-    await waitUntil(`!document.getElementById('search').hidden`, 5000, 'recherche affichée');
-    assert.equal(requests.filter(u => u.endsWith(ARTEFACT_URL_PATH)).length, before + 1);
+  const jours = n => n * 24 * 3600 * 1000;
+  const artefactRequests = () => requests.filter(u => u.endsWith(ARTEFACT_URL_PATH)).length;
+
+  test('S7 copie locale : conservée si elle est récente, reprise au-delà de trente jours', async () => {
+    await setMeta('downloadedAt', Date.now() - jours(29));
+    let before = artefactRequests();
+    await reload();
+    await waitUntil(`!document.getElementById('search').hidden`, 60000, 'recherche affichée');
+    assert.equal(artefactRequests(), before);
+
+    await setMeta('downloadedAt', Date.now() - jours(31));
+    before = artefactRequests();
+    await reload();
+    await waitUntil(`!document.getElementById('search').hidden`, 60000, 'recherche affichée');
+    assert.equal(artefactRequests(), before + 1);
     assert.equal(requests.filter(u => u.includes('api.insee.fr')).length, 0);
-    assert.equal(await countCommunes(), 33986);
+    assert.equal(await countCommunes(), 33995);
   });
 
-  test('S7b rafraîchissement refusé : erreur affichée, données conservées', async () => {
+  test('S7b artefact refusé lors de la reprise : données locales conservées, sans message d\'erreur', async () => {
     const artefact = JSON.parse(readFileSync(path.join(ROOT, ARTEFACT_URL_PATH), 'utf8'));
     server.artefactOverride = JSON.stringify({ ...artefact, dataVersion: 'autre-version' });
     try {
-      await click('#btn-refresh');
-      await waitUntil(`!document.getElementById('errors').hidden`, 20000, 'message d\'erreur');
-      assert.match(norm(await text('#error-message')), /^Le chargement a échoué/);
-      await waitUntil(`!document.getElementById('tabs').hidden`, 5000, 'onglets rétablis');
-      assert.equal(await countCommunes(), 33986);
-      assert.match(norm(await text('#cache-status')), /^33 941 communes/);
-      assert.equal(requests.filter(u => u.includes('api.insee.fr')).length, 0);
+      await setMeta('downloadedAt', Date.now() - jours(31));
+      const before = artefactRequests();
+      await reload();
+      await waitUntil(`!document.getElementById('search').hidden`, 60000, 'recherche affichée');
+      assert.equal(artefactRequests(), before + 1);
+      assert.equal(await isHidden('#errors'), true);
+      assert.equal(await isHidden('#bootstrap'), true);
+      assert.equal(await countCommunes(), 33995);
+      assert.match(norm(await text('#cache-status')), /^33 950 communes/);
     } finally {
       server.artefactOverride = null;
     }
+  });
+
+  test('S7c remplacement des données : interrompu, il laisse les données précédentes intactes', async () => {
+    const r = await evaluate(`(async () => {
+      const cache = await import('./js/cache.js');
+      const avant = await cache.getMeta('dataVersion');
+      // Le second enregistrement n'a pas de clé : l'écriture échoue en cours de route.
+      const erreur = await cache.replaceAll([{ code: 'X' }, {}], { dataVersion: 'x' }).then(() => null, e => e.name);
+      return { erreur, total: await cache.countCommunes(), conservee: await cache.getMeta('dataVersion') === avant };
+    })()`);
+    assert.deepEqual(r, { erreur: 'DataError', total: 33995, conservee: true });
   });
 
   test('S11 artefact d\'une autre version que le code : refusé', async () => {
@@ -552,7 +573,7 @@ describe('parcours navigateur', { skip: !CHROME && 'Chrome introuvable — défi
       server.artefactOverride = null;
       await click('#btn-pull');
       await waitUntil(`!document.getElementById('search').hidden`, 60000, 'recherche affichée après nouvel essai');
-      assert.equal(await countCommunes(), 33986);
+      assert.equal(await countCommunes(), 33995);
     } finally {
       server.artefactOverride = null;
       await cdp.send('Network.setBypassServiceWorker', { bypass: false });
@@ -575,7 +596,7 @@ describe('parcours navigateur', { skip: !CHROME && 'Chrome introuvable — défi
       assert.equal(await evaluate(`fetch('./manifest.json?sonde=' + Date.now()).then(() => 'en ligne', () => 'hors ligne')`),
         'hors ligne', 'la coupure réseau doit être effective');
       await waitUntil(`!document.getElementById('search').hidden`, 20000, 'recherche affichée hors ligne');
-      assert.match(norm(await text('#cache-status')), /^33 941 communes/);
+      assert.match(norm(await text('#cache-status')), /^33 950 communes/);
       await pickCommune('#commune-input', '#autocomplete', 'Romans-sur', '26281');
       await waitUntil(`!document.getElementById('results').hidden`, 10000, 'résultats hors ligne');
       assert.equal(norm(await text('#ind-stock')), '2 883');

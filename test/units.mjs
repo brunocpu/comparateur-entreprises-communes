@@ -494,7 +494,7 @@ describe('textes : millésimes conformes aux constantes', () => {
 describe('textes : terminologie Insee', () => {
   const files = ['index.html', 'README.md', 'js/app.js', 'js/ui.js', 'js/export.js'];
   for (const f of files) {
-    test(`${f} : « populations de référence », pas « populations légales »`, () => {
+    test(`${f} : pas de « populations légales »`, () => {
       const content = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
       const found = [...content.matchAll(/populations?\s+légales?|millésime\s+légal/gi)].map(m => m[0]);
       assert.deepEqual(found, []);
@@ -521,7 +521,7 @@ describe('contrôles de la régénération', () => {
   for (const [champ, vide, message] of [
     ['stock', 0, /entreprises actives 2024/],
     ['stockBaseline', 0, /entreprises actives 2014/],
-    ['creations', 0, /créations 2025/],
+    ['creations', 0, /créations 2024/],
     ['sectorialCoverage', 0, /répartition par secteur/]
   ]) {
     test(`${champ} vide partout : refusé`, () => {

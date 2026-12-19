@@ -96,17 +96,17 @@ function buildSvg() {
       12 910
     </text>
 
-    <!-- Échelle [12 714 ; 14 739], soit une marge de 12 % autour des extrêmes :
-         Angers = 12 910 → x = 30 ; Q1 = 13 489 → x = 119 ; médiane = 13 810 → x = 169 ;
-         Q3 = 14 543 → x = 282 -->
+    <!-- Échelle [10 429 ; 14 933], soit une marge de 12 % autour des extrêmes :
+         Q1 = 10 865 → x = 30 ; Angers = 12 910 → x = 172 ; médiane = 13 597 → x = 219 ;
+         Q3 = 14 497 → x = 282 -->
     <g transform="translate(24, 210)">
       <line x1="0" y1="14" x2="312" y2="14" stroke="${RULE}" stroke-width="1"/>
-      <rect x="119" y="6" width="163" height="16" fill="${PAPER_DEEP}"/>
-      <line x1="169" y1="2" x2="169" y2="26" stroke="${INK_SUBTLE}" stroke-width="1.5"/>
-      <circle cx="30" cy="14" r="9" fill="${ACCENT}" stroke="${SURFACE}" stroke-width="3"/>
+      <rect x="30" y="6" width="252" height="16" fill="${PAPER_DEEP}"/>
+      <line x1="219" y1="2" x2="219" y2="26" stroke="${INK_SUBTLE}" stroke-width="1.5"/>
+      <circle cx="172" cy="14" r="9" fill="${ACCENT}" stroke="${SURFACE}" stroke-width="3"/>
     </g>
     <text x="24" y="262" font-family="GeistMono" font-size="11" fill="${INK_SUBTLE}" letter-spacing="0.5">
-      Q1 13 489 · médiane 13 810 · Q3 14 543
+      Q1 10 865 · médiane 13 597 · Q3 14 497
     </text>
 
     <line x1="24" y1="284" x2="336" y2="284" stroke="${RULE}"/>
@@ -116,7 +116,7 @@ function buildSvg() {
       RÉPARTITION SECTORIELLE
     </text>
 
-    <!-- Commerce, transports, hébergement : 20,4 % ; médiane 22,5 % -->
+    <!-- Commerce, transports, hébergement : 20,4 % ; médiane 22,4 % -->
     <text x="24" y="342" font-family="Geist" font-size="14" fill="${INK}">Commerce, transports</text>
     <text x="336" y="342" font-family="GeistMono" font-size="12" fill="${INK_SUBTLE}" text-anchor="end">20,4 %</text>
     <rect x="24" y="350" width="312" height="6" fill="${PAPER_DEEP}"/>

@@ -12,7 +12,7 @@
 //   - Fichier :   GET /melodi/file/{DS}/{PRODUIT} → ZIP contenant
 //                 {DS}_AAAA_data.csv et {DS}_AAAA_metadata.csv
 //
-// Taille des ZIP : populations ~1 Mo, stocks ~35 Mo, créations ~198 Mo (ce
+// Taille des ZIP : populations ~6 Mo, stocks ~35 Mo, créations ~198 Mo (ce
 // dernier couvre entreprises et établissements, sur plusieurs zonages).
 
 import { streamCsvFromZip } from './zip-csv.js';
@@ -24,7 +24,7 @@ const GEO_BASE = 'https://geo.api.gouv.fr';
 // Exportés pour `scripts/check-datasets.mjs`, qui les confronte chaque semaine au
 // catalogue de l'Insee.
 export const PRODUCTS = {
-  populations: { ds: 'DS_POPULATIONS_REFERENCE',  product: 'DS_POPULATIONS_REFERENCE_2025_CSV_FR',  data: /POPULATIONS_REFERENCE.*_data\.csv$/ },
+  populations: { ds: 'DS_POPULATIONS_HISTORIQUES', product: 'DS_POPULATIONS_HISTORIQUES_CSV_FR',   data: /POPULATIONS_HISTORIQUES.*_data\.csv$/ },
   stocks:      { ds: 'DS_SIDE_STOCKS_COM',         product: 'DS_SIDE_STOCKS_COM_2024_CSV_FR',        data: /STOCKS_COM.*_data\.csv$/ },
   creations:   { ds: 'DS_SIDE_CREA_COM',           product: 'DS_SIDE_CREA_COM_2025_CSV_FR',          data: /CREA_COM.*_data\.csv$/ }
 };
@@ -62,8 +62,10 @@ export const SECTOR_DETAILS = {
 
 export const STOCK_YEAR = '2024';
 export const STOCK_BASELINE_YEAR = '2014';
-export const CREA_YEAR = '2025';
-export const POP_YEAR = '2025';
+// Créations et population sont disponibles pour des années plus récentes : l'année
+// des stocks est retenue, pour que tous les indicateurs portent sur la même.
+export const CREA_YEAR = STOCK_YEAR;
+export const POP_YEAR = STOCK_YEAR;
 
 // Millésimes en vigueur. `js/app.js` compare cette chaîne à celle enregistrée
 // dans IndexedDB : une différence indique des données locales d'un millésime
@@ -263,7 +265,7 @@ export async function pullAll(onProgress, signal) {
   // Indicateurs dérivés, par commune.
   //
   // sectorialCoverage = Σ(A10) / total. Au millésime 2024, ce rapport vaut 1 pour
-  // 33 927 communes et 0 pour 59. L'Insee diffuse les neuf secteurs pour toutes
+  // 33 936 communes et 0 pour 59. L'Insee diffuse les neuf secteurs pour toutes
   // les communes, sans application du secret statistique à ce niveau, et leur
   // somme est égale au total. La valeur 0 correspond aux communes sans unité
   // légale active, dont le profil sectoriel n'est pas défini.
@@ -391,7 +393,7 @@ async function pullPopulations(ctx, signal, progress) {
       if (!c) return;
       c.population = Number(row[h.OBS_VALUE]);
     },
-    onProgress: n => progress(0.6 + 0.4 * Math.min(1, n / 36000), `Lecture — population municipale (${n.toLocaleString('fr-FR')} lignes traitées)`)
+    onProgress: n => progress(0.6 + 0.4 * Math.min(1, n / 880_000), `Lecture — population municipale (${n.toLocaleString('fr-FR')} lignes traitées)`)
   });
 }
 

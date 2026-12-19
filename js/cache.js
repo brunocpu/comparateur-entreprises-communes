@@ -42,18 +42,28 @@ export async function setMeta(key, value) {
   await reqToPromise(tx(db, 'meta', 'readwrite').put({ key, value }));
 }
 
-export async function bulkPut(records) {
-  // Une seule transaction pour l'ensemble des communes : `oncomplete` n'est émis
-  // qu'une fois toutes les écritures effectuées. Attendre chaque écriture
-  // séparément créerait environ 34 000 promesses sans gain de débit.
+// Remplace l'ensemble des données locales en une seule transaction : si
+// l'opération est interrompue (onglet fermé, espace insuffisant), IndexedDB
+// l'annule en entier et les données précédentes sont conservées.
+// `oncomplete` n'est émis qu'une fois toutes les écritures effectuées.
+export async function replaceAll(records, meta) {
   const db = await openDB();
   return new Promise((resolve, reject) => {
-    const transaction = db.transaction('communes', 'readwrite');
-    const store = transaction.objectStore('communes');
+    const transaction = db.transaction(STORES, 'readwrite');
     transaction.oncomplete = () => resolve();
     transaction.onerror    = () => reject(transaction.error);
     transaction.onabort    = () => reject(transaction.error);
-    for (const r of records) store.put(r);
+    const communes = transaction.objectStore('communes');
+    const metaStore = transaction.objectStore('meta');
+    try {
+      communes.clear();
+      metaStore.clear();
+      for (const r of records) communes.put(r);
+      for (const [key, value] of Object.entries(meta)) metaStore.put({ key, value });
+    } catch (err) {
+      transaction.abort();
+      reject(err);
+    }
   });
 }
 
@@ -65,13 +75,6 @@ export async function getAllCommunes() {
 export async function countCommunes() {
   const db = await openDB();
   return reqToPromise(tx(db, 'communes').count());
-}
-
-export async function clearAll() {
-  const db = await openDB();
-  await Promise.all(
-    STORES.map(s => reqToPromise(db.transaction(s, 'readwrite').objectStore(s).clear()))
-  );
 }
 
 export async function isReady() {

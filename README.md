@@ -48,7 +48,7 @@ Un serveur [Model Context Protocol](https://modelcontextprotocol.io) permet à u
 
 ### Territoires couverts
 
-33 986 territoires : les communes d'au moins 50 habitants et les 45 arrondissements municipaux de Paris, Lyon et Marseille. Ces trois villes figurent donc à la fois en entier et par arrondissement. Un arrondissement ne figure parmi les territoires comparables que si le territoire analysé en est lui-même un. Mayotte et les collectivités d'outre-mer ne sont pas couvertes, faute de figurer dans le fichier des populations de référence utilisé.
+33 995 territoires : les communes d'au moins 50 habitants et les 45 arrondissements municipaux de Paris, Lyon et Marseille. Ces trois villes figurent donc à la fois en entier et par arrondissement. Un arrondissement ne figure parmi les territoires comparables que si le territoire analysé en est lui-même un. Mayotte et les collectivités d'outre-mer ne sont pas couvertes, faute de figurer dans le fichier des populations municipales utilisé.
 
 ### Sélection des communes comparables
 
@@ -73,9 +73,9 @@ L'analyse n'est pas proposée pour les communes de moins de **2 000 habitants** 
 | Indicateur | Calcul | Source Insee |
 |---|---|---|
 | Entreprises actives | Unités légales économiquement actives, 2024 | `DS_SIDE_STOCKS_COM` (ACTIVITY=`_T`, SIDE_MEASURE=`LEGAL_UNIT`) |
-| Entreprises pour 1 000 habitants | Entreprises actives × 1 000 / population municipale | + `DS_POPULATIONS_REFERENCE` (POPREF_MEASURE=`PMUN`) |
+| Entreprises pour 1 000 habitants | Entreprises actives 2024 × 1 000 / population municipale au 1<sup>er</sup> janvier 2024 | + `DS_POPULATIONS_HISTORIQUES` (POPREF_MEASURE=`PMUN`) |
 | Croissance 2014→2024 | (stock 2024 − stock 2014) / stock 2014 | `DS_SIDE_STOCKS_COM` |
-| Créations d'entreprises | Nouvelles unités légales immatriculées, 2025 | `DS_SIDE_CREA_COM` (ACTIVITY=`_T`, LEGAL_FORM=`_T`, SIDE_MEASURE=`BURE`) |
+| Créations d'entreprises | Nouvelles unités légales immatriculées, 2024 | `DS_SIDE_CREA_COM` (ACTIVITY=`_T`, LEGAL_FORM=`_T`, SIDE_MEASURE=`BURE`) |
 | Répartition par secteur | Part de chacun des neuf secteurs A10 dans leur somme, 2024 | `DS_SIDE_STOCKS_COM` (ACTIVITY ∈ {BE, FZ, GI, JZ, KZ, LZ, MN, OQ, RU}) |
 | Écart à la médiane | (cible − médiane) / médiane ; en points pour la croissance | calculé par l'application |
 | Quartiles et médiane | quantiles par interpolation linéaire | calculé par l'application |
@@ -85,8 +85,8 @@ L'analyse n'est pas proposée pour les communes de moins de **2 000 habitants** 
 - **Définition des entreprises actives.** L'Insee dénombre les unités légales marchandes, hors agriculture, ayant eu une activité économique effective au cours de l'année, constatée notamment par un chiffre d'affaires positif ou l'emploi de salariés. Ces effectifs sont inférieurs au nombre d'unités inscrites au répertoire Sirene.
 - **Rattachement au siège.** Chaque unité légale est comptée dans la commune de son siège, même si ses établissements sont situés ailleurs.
 - **Créations et stocks.** Les créations dénombrent les nouvelles immatriculations, que l'activité ait démarré ou non. Selon l'Insee, elles ne peuvent pas être rapportées au nombre d'entreprises actives.
-- **Croissance.** Elle inclut les micro-entrepreneurs. Elle n'est pas calculée lorsque la commune comptait moins de 20 unités légales en 2014, soit 16 581 territoires sur 33 986.
-- **Population.** La population de référence au 1<sup>er</sup> janvier 2025 entre en vigueur le 1<sup>er</sup> janvier 2027. À partir de ce millésime, l'Insee a [adapté sa méthode de calcul](https://www.insee.fr/fr/statistiques/fichier/9180920/fiche_avancement.pdf) afin d'avancer d'un an la date de référence ; il n'a pas publié de population de référence 2024. Le nombre d'entreprises pour 1 000 habitants rapporte les entreprises actives de 2024 à la population au 1<sup>er</sup> janvier 2025.
+- **Croissance.** Elle inclut les micro-entrepreneurs. Elle n'est pas calculée lorsque la commune comptait moins de 20 unités légales en 2014, soit 16 590 territoires sur 33 995.
+- **Année de référence.** Tous les indicateurs portent sur 2024, dernière année disponible pour le nombre d'entreprises actives. La population est la population municipale au 1<sup>er</sup> janvier 2024, issue du fichier « Populations municipales de 1968 à 2025 » de l'Insee.
 - **Secteurs.** À l'échelle communale, l'Insee diffuse les stocks dans la nomenclature agrégée A10. La nomenclature A21, plus détaillée, est diffusée aux niveaux départemental, régional et national.
 - **Effectifs salariés.** Ils ne sont pas pris en compte. L'Insee les publie à l'échelle communale dans un autre dispositif (Flores).
 - **Échelle.** Une commune est un territoire administratif ; elle ne correspond ni à un bassin de vie ni à une aire d'attraction.
@@ -95,12 +95,12 @@ L'analyse n'est pas proposée pour les communes de moins de **2 000 habitants** 
 
 ## Données
 
-Le site lit un fichier unique préparé à l'avance, `data/communes-2024.json` (environ 13 Mo, 2,5 Mo une fois compressé), appelé « artefact » dans la documentation. Le navigateur le télécharge à la première visite, puis le conserve pour permettre une consultation hors ligne. Il n'interroge pas l'API de l'Insee.
+Le site lit un fichier unique préparé à l'avance, `data/communes-2024.json` (environ 13 Mo, 2,5 Mo une fois compressé), appelé « artefact » dans la documentation. Le navigateur le télécharge à la première visite, puis le conserve pour permettre une consultation hors ligne. Il le reprend automatiquement lorsque les années étudiées changent ou que sa copie a plus de trente jours. Il n'interroge pas l'API de l'Insee.
 
 | Workflow | Fréquence | Rôle |
 |---|---|---|
 | `build-data.yml` | 15 novembre, ou manuel | Régénère l'artefact à partir des fichiers de l'Insee |
-| `datasets-watch.yml` | chaque lundi | Vérifie que les sources sont disponibles et signale la parution d'un nouveau millésime |
+| `datasets-watch.yml` | chaque lundi | Vérifie que les sources sont disponibles et signale la parution d'un nouveau millésime des stocks d'entreprises |
 
 Si une source change de nom ou de structure, la régénération échoue et une issue est ouverte dans le dépôt ; le site continue de fonctionner avec le dernier artefact publié.
 
@@ -108,7 +108,7 @@ Fichiers téléchargés lors de la régénération :
 
 | Jeu de données | Taille du ZIP |
 |---|---|
-| `DS_POPULATIONS_REFERENCE` | ~1 Mo |
+| `DS_POPULATIONS_HISTORIQUES` | ~6 Mo |
 | `DS_SIDE_STOCKS_COM` | ~35 Mo |
 | `DS_SIDE_CREA_COM` | ~198 Mo |
 
@@ -141,7 +141,7 @@ Puis ouvrir <http://localhost:8000>.
 ```bash
 npm test               # tests unitaires et résultats de référence, hors ligne
 npm run test:browser   # parcours dans Chrome, sur un serveur local
-npm run test:e2e       # extraction complète depuis l'API Insee (~234 Mo)
+npm run test:e2e       # extraction complète depuis l'API Insee (~239 Mo)
 ```
 
 - `test/units.mjs` : calculs statistiques, lecture des CSV, mise en forme, exports, contrôle de l'artefact, concordance des textes avec les millésimes du code.
@@ -220,7 +220,7 @@ L'affichage du site entraîne des requêtes vers des services tiers, qui reçoiv
 
 ## Sources et licences
 
-- **Données** : Insee, [Système d'information sur la démographie d'entreprises (Side)](https://www.insee.fr/fr/metadonnees/source/serie/s2120) et populations de référence du Recensement de la population. Licence Ouverte 2.0. Mise à jour des fichiers par l'Insee : entreprises 23/07/2026, créations 05/08/2026, populations 17/12/2026.
+- **Données** : Insee, [Système d'information sur la démographie d'entreprises (Side)](https://www.insee.fr/fr/metadonnees/source/serie/s2120) et populations municipales du Recensement de la population. Licence Ouverte 2.0. Mise à jour des fichiers par l'Insee : entreprises 23/07/2026, créations 05/08/2026, populations 17/12/2026.
 - **Référentiel géographique** : [API Découpage administratif](https://geo.api.gouv.fr/decoupage-administratif), geo.api.gouv.fr. Licence Ouverte 2.0.
 - **Code source** : licence MIT.
 - **Polices** : Fraunces, Geist et Geist Mono, hébergées avec le site, licence SIL Open Font 1.1 (textes dans `assets/fonts/`).

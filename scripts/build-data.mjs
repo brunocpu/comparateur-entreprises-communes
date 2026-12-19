@@ -1,5 +1,5 @@
 // Génère `data/communes-2024.json`, l'artefact lu par le site, à partir des
-// fichiers de l'Insee et de geo.api.gouv.fr (~234 Mo téléchargés, ~13 Mo retenus,
+// fichiers de l'Insee et de geo.api.gouv.fr (~239 Mo téléchargés, ~13 Mo retenus,
 // ~2,5 Mo une fois compressés).
 //
 // Usage : node scripts/build-data.mjs

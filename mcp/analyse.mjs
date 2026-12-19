@@ -22,7 +22,7 @@ export class ErreurDemande extends Error {}
 const CROISSANCE = `croissance_${STOCK_BASELINE_YEAR}_${STOCK_YEAR}_pct`;
 
 export const SOURCE = {
-  donnees: 'Insee, Side (démographie d\'entreprises) et populations de référence du Recensement. Licence Ouverte 2.0.',
+  donnees: 'Insee, Side (démographie d\'entreprises) et populations municipales du Recensement. Licence Ouverte 2.0.',
   calculs: 'Comparateur de communes : sélection des comparables, médianes, quartiles et écarts. Résultats ni édités ni validés par l\'Insee.',
   millesimes: {
     population: OBSERVATION_YEARS.populations,

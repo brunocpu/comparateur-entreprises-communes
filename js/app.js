@@ -39,16 +39,16 @@ let uiInitialized = false;
   const ready = await cache.isReady();
   const cachedVersion = await cache.getMeta('dataVersion');
 
-  if (ready && cachedVersion === DATA_VERSION) {
+  if (ready && cachedVersion === DATA_VERSION && await isRecent()) {
     await loadFromCache();
     showSearch();
     return;
   }
 
-  // Premier chargement, ou données d'un millésime antérieur : (re)prend
+  // Premier chargement, données d'un millésime antérieur ou copie ancienne : (re)prend
   // l'artefact préconstruit (~2,5 Mo compressés). S'il est inaccessible, le
   // bouton « Réessayer » relance la même opération.
-  const loaded = await loadArtefact(false);
+  const loaded = await loadArtefact();
 
   // Artefact inaccessible mais cache exploitable (hors ligne, par exemple) :
   // les données locales restent consultables, même d'un millésime antérieur.
@@ -58,30 +58,35 @@ let uiInitialized = false;
   }
 })();
 
+// Une copie locale de plus de trente jours est reprise au démarrage : l'artefact peut
+// être régénéré sans changement d'année (révision par l'Insee, par exemple).
+const MAX_AGE_MS = 30 * 24 * 3600 * 1000;
+async function isRecent() {
+  const downloadedAt = await cache.getMeta('downloadedAt');
+  return Boolean(downloadedAt) && Date.now() - downloadedAt < MAX_AGE_MS;
+}
+
 // Les données viennent exclusivement de l'artefact préconstruit, régénéré en CI
 // par `scripts/build-data.mjs`. Le navigateur n'interroge jamais l'API Insee :
 // un jeu de données renommé ou restructuré côté Insee ne peut faire échouer que
 // la régénération, les visiteurs gardant des données valides entre-temps.
-async function loadArtefact(refresh) {
+async function loadArtefact() {
   if (state.pulling) return false;
   state.pulling = true;
   ui.hideError();
 
   const btnRetry = document.getElementById('btn-pull');
-  const btnRefresh = document.getElementById('btn-refresh');
   const labelEl = document.getElementById('progress-label');
   // Le bloc de chargement est affiché le temps de l'opération, puis masqué par
   // loadFromCache().
   document.getElementById('bootstrap').hidden = false;
-  if (refresh) resetAnalysis();
   btnRetry.hidden = true;
-  btnRefresh.disabled = true;
   ui.setProgress(0.02, 'Préparation des données…');
 
   try {
     ui.setProgress(0.3, 'Téléchargement des données…');
-    // `no-cache` : revalidation auprès du serveur (ETag), pour qu'un
-    // rafraîchissement récupère un artefact régénéré depuis la dernière visite.
+    // `no-cache` : revalidation auprès du serveur (ETag), pour
+    // obtenir un artefact régénéré depuis la dernière visite.
     const res = await fetch(`./${ARTEFACT_PATH}`, { cache: 'no-cache' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
@@ -94,15 +99,13 @@ async function loadArtefact(refresh) {
     if (problem) throw new Error(problem);
 
     ui.setProgress(0.95, 'Enregistrement dans le navigateur…');
-    // Purge avant écriture : `bulkPut` fusionne sur la clé `code` sans supprimer
-    // les communes absentes du nouveau référentiel. Elle n'intervient qu'une
-    // fois l'artefact téléchargé et validé.
-    await cache.clearAll();
-    await cache.bulkPut(data.records);
-    await cache.setMeta('dataVersion', DATA_VERSION);
-    await cache.setMeta('lastPullAt', data.builtAt ? Date.parse(data.builtAt) : Date.now());
-    await cache.setMeta('regions', data.regions || []);
-    await cache.setMeta('departements', data.departements || []);
+    await cache.replaceAll(data.records, {
+      dataVersion: DATA_VERSION,
+      lastPullAt: data.builtAt ? Date.parse(data.builtAt) : Date.now(),
+      downloadedAt: Date.now(),
+      regions: data.regions || [],
+      departements: data.departements || []
+    });
     ui.setProgress(1, `Terminé — ${data.records.length.toLocaleString('fr-FR')} communes chargées`);
 
     await loadFromCache();
@@ -111,21 +114,10 @@ async function loadArtefact(refresh) {
   } catch (err) {
     console.warn('Artefact préconstruit indisponible :', err);
     document.getElementById('progress').hidden = true;
-    if (refresh) {
-      // La purge n'a lieu qu'après validation de l'artefact : les données en
-      // cache sont intactes, la vue est rétablie avant l'affichage de l'erreur.
-      if (await cache.isReady()) {
-        await loadFromCache();
-        showSearch();
-      }
-      ui.showError(`Le chargement a échoué : ${err.message}. Veuillez réessayer plus tard.`);
-    } else {
-      btnRetry.hidden = false;
-      labelEl.textContent = 'Données momentanément indisponibles. Vérifiez votre connexion, puis réessayez.';
-    }
+    btnRetry.hidden = false;
+    labelEl.textContent = 'Données momentanément indisponibles. Vérifiez votre connexion, puis réessayez.';
     return false;
   } finally {
-    btnRefresh.disabled = false;
     state.pulling = false;
   }
 }
@@ -136,29 +128,10 @@ function registerSW() {
   }
 }
 
-// ---------- chargement et rafraîchissement ----------
+// ---------- chargement ----------
 
 function wireBootstrapButtons() {
-  document.getElementById('btn-pull').addEventListener('click', () => loadArtefact(false));
-  document.getElementById('btn-refresh').addEventListener('click', () => loadArtefact(true));
-}
-
-// Réinitialise l'état de l'application : les communes étant rechargées,
-// l'analyse en cours n'est plus valable.
-function resetAnalysis() {
-  state.selected = null;
-  state.comparables = null;
-  state.summary = null;
-  state.hasAnalyzed = false;
-  state.customCommunes = [];
-  const input = document.getElementById('commune-input');
-  if (input) input.value = '';
-  const multiInput = document.getElementById('multi-input');
-  if (multiInput) multiInput.value = '';
-  document.getElementById('search-summary').hidden = true;
-  document.getElementById('results').hidden = true;
-  document.getElementById('tabs').hidden = true;
-  ui.renderMultiCompare(state.customCommunes, removeMultiCommune);
+  document.getElementById('btn-pull').addEventListener('click', () => loadArtefact());
 }
 
 async function loadFromCache() {
@@ -212,7 +185,7 @@ function showSearch() {
   document.getElementById('search-summary').hidden = true;
 
   // Les listes déroulantes sont reconstruites à chaque appel : les régions et
-  // départements peuvent avoir changé après un rafraîchissement.
+  // départements peuvent avoir changé après une reprise des données.
   ui.populateScopeOptions(state.regions, state.departements);
 
   if (uiInitialized) return;
