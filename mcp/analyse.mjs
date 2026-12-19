@@ -36,6 +36,8 @@ const PRECAUTIONS = [
   'Ne pas calculer de taux créations / entreprises actives : selon l\'Insee, les créations ne peuvent pas être rapportées aux stocks, car elles dénombrent des immatriculations, que l\'activité ait démarré ou non.'
 ];
 
+export const LIMITE_MAX = 50;
+
 const SANS_RESULTAT = 'Aucun résultat pour cette saisie, ce qui ne signifie pas que la commune est absente des données. ' +
   'Vérifier l\'orthographe et essayer le nom seul, sans département ni numéro d\'arrondissement ; ' +
   'le code postal n\'est pas reconnu, seul le code Insee l\'est. ' +
@@ -55,6 +57,9 @@ export function ouvrir(url = new URL(`../${ARTEFACT_PATH}`, import.meta.url)) {
   const index = buildSearchIndex(communes);
   const regions = new Map(artefact.regions.map(r => [r.code, r]));
   const departements = new Map(artefact.departements.map(d => [d.code, d]));
+  // Zones comptant au moins une commune : Mayotte figure dans les listes de
+  // départements et de régions, mais pas dans les données.
+  const zonesCouvertes = new Set(communes.flatMap(c => [departements.get(c.dept), regions.get(c.codeRegion)]));
 
   function commune(code) {
     const cle = String(code).trim().toUpperCase();
@@ -95,13 +100,15 @@ export function ouvrir(url = new URL(`../${ARTEFACT_PATH}`, import.meta.url)) {
 
   // Département ou région désigné par son code Insee ou par son nom.
   function codeZone(type, liste, saisie) {
-    const code = saisie.trim().toUpperCase();
-    if (liste.has(code)) return code;
     const nom = normalize(saisie);
-    const trouvee = [...liste.values()].find(z => normalize(z.nom) === nom);
-    if (trouvee) return trouvee.code;
+    const trouvee = liste.get(saisie.trim().toUpperCase())
+      ?? [...liste.values()].find(z => normalize(z.nom) === nom);
+    if (trouvee) {
+      if (zonesCouvertes.has(trouvee)) return trouvee.code;
+      throw new ErreurDemande(`${trouvee.nom} : territoire non couvert par les données.`);
+    }
     if (type === 'region') {
-      const couvertes = [...liste.values()].filter(r => communes.some(c => c.codeRegion === r.code));
+      const couvertes = [...liste.values()].filter(r => zonesCouvertes.has(r));
       throw new ErreurDemande(
         `Code ou nom de région inconnu : ${saisie}. Régions : ${couvertes.map(r => `${r.nom} (${r.code})`).join(', ')}.`
       );
@@ -129,8 +136,16 @@ export function ouvrir(url = new URL(`../${ARTEFACT_PATH}`, import.meta.url)) {
 
   return {
     rechercher({ recherche, limite = 10 }) {
-      const resultats = searchCommunes(index, recherche, limite).map(identite);
-      return resultats.length ? { resultats } : { resultats, note: SANS_RESULTAT };
+      const trouvees = searchCommunes(index, recherche, Infinity);
+      const resultats = trouvees.slice(0, limite).map(identite);
+      const reponse = { nombre_total: trouvees.length, resultats };
+      if (!trouvees.length) return { ...reponse, note: SANS_RESULTAT };
+      if (trouvees.length === resultats.length) return reponse;
+      return {
+        ...reponse,
+        note: `Liste incomplète (${resultats.length} sur ${trouvees.length}). ` +
+          `Préciser le nom ou augmenter limite (${LIMITE_MAX} au plus).`
+      };
     },
 
     analyser({ code_insee, ...options }) {
@@ -147,7 +162,9 @@ export function ouvrir(url = new URL(`../${ARTEFACT_PATH}`, import.meta.url)) {
         const motif = reason === 'pop_floor'
           ? `Analyse non proposée en dessous de ${POP_FLOOR_FOR_MATCHING} habitants : le nombre d'entreprises est trop faible ` +
             'pour comparer de façon fiable leur répartition par secteur. comparer_communes reste utilisable.'
-          : 'Aucune commune de taille comparable dans cette zone. Élargir la zone ou utiliser comparer_communes.';
+          : 'Aucune commune de taille comparable dans cette zone. ' + (scope.kind === 'national'
+            ? 'Utiliser comparer_communes.'
+            : 'Élargir la recherche à toute la France (zone = "france") ou utiliser comparer_communes.');
         return { ...reponse, motif, precautions: PRECAUTIONS, source: SOURCE };
       }
 

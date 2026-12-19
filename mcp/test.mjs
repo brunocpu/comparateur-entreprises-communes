@@ -61,6 +61,19 @@ describe('serveur MCP', () => {
     }
   });
 
+  test('rechercher_commune : liste incomplète signalée', async () => {
+    for (const [recherche, total] of [['Paris 1', 11], ['Sainte-Colombe', 26]]) {
+      const r = await appeler('rechercher_commune', { recherche });
+      assert.equal(r.resultats.length, 10, recherche);
+      assert.equal(r.nombre_total, total, recherche);
+      assert.match(r.note, new RegExp(`10 sur ${total}.*limite`), recherche);
+    }
+    const complet = await appeler('rechercher_commune', { recherche: 'Sainte-Colombe', limite: 50 });
+    assert.equal(complet.resultats.length, 26);
+    assert.equal(complet.nombre_total, 26);
+    assert.equal(complet.note, undefined);
+  });
+
   test('rechercher_commune : nom d\'une seule lettre', async () => {
     const { resultats } = await appeler('rechercher_commune', { recherche: 'Y' });
     assert.equal(resultats[0].code_insee, '80829');
@@ -124,6 +137,25 @@ describe('serveur MCP', () => {
     assert.match(erreur, /Bretagne \(53\)/);
     assert.match(erreur, /Corse \(94\)/);
     assert.doesNotMatch(erreur, /Mayotte/);
+  });
+
+  test('analyser_commune : zone plus large proposée en l\'absence de comparable', async () => {
+    const departement = await appeler('analyser_commune', { code_insee: '49007' });
+    assert.equal(departement.nombre_de_comparables, 0);
+    assert.match(departement.motif, /zone = "france"/);
+    const france = await appeler('analyser_commune', { code_insee: '75056', zone: 'france' });
+    assert.equal(france.nombre_de_comparables, 0);
+    assert.doesNotMatch(france.motif, /zone = "france"/);
+  });
+
+  test('analyser_commune : zone sans données refusée, par code ou par nom', async () => {
+    for (const options of [
+      { zone: 'region', code_zone: 'Mayotte' }, { zone: 'region', code_zone: '06' },
+      { code_zone: '976' }, { code_zone: 'mayotte' }
+    ]) {
+      const { erreur } = await appeler('analyser_commune', { code_insee: '49007', ...options });
+      assert.match(erreur ?? '', /^Mayotte : territoire non couvert/, JSON.stringify(options));
+    }
   });
 
   test('comparer_communes : valeurs, doublons retirés, croissance non calculée signalée', async () => {

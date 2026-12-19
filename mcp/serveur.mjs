@@ -7,7 +7,7 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { z } from 'zod';
-import { ErreurDemande, ouvrir } from './analyse.mjs';
+import { ErreurDemande, LIMITE_MAX, ouvrir } from './analyse.mjs';
 
 const donnees = ouvrir();
 
@@ -36,10 +36,10 @@ function creerServeur() {
 
   serveur.registerTool('rechercher_commune', {
     title: 'Rechercher une commune',
-    description: 'Recherche une commune ou un arrondissement municipal par nom ou par code Insee. Renvoie le code Insee, le département, la région et la population, les noms identiques à la saisie en premier, puis par population décroissante.',
+    description: 'Recherche une commune ou un arrondissement municipal par nom ou par code Insee. Renvoie le code Insee, le département, la région et la population, les noms identiques à la saisie en premier, puis par population décroissante. nombre_total indique le nombre de communes trouvées, y compris celles que limite écarte de la liste.',
     inputSchema: z.strictObject({
       recherche: z.string().min(1).describe('Nom, partie du nom ou code Insee (et non code postal), sans département'),
-      limite: z.number().int().min(1).max(50).optional().describe('Nombre maximal de résultats (10 par défaut)')
+      limite: z.number().int().min(1).max(LIMITE_MAX).optional().describe('Nombre maximal de résultats (10 par défaut)')
     }),
     annotations: LECTURE_SEULE
   }, repondre(donnees.rechercher));
